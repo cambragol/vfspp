@@ -202,7 +202,7 @@ private:
             return false;
         }
 
-        BuildFilelist(AliasPathImpl(), BasePathImpl(), m_Files);
+        BuildFilelist(AliasPathImpl(), BasePathImpl(), BasePathImpl(), m_Files);
         m_IsInitialized = true;
         return true;
     }
@@ -400,15 +400,22 @@ private:
         return fileIt != m_Files.end() && fs::exists(fileIt->second.Info.NativePath());
     }
 
-    void BuildFilelist(const std::string& aliasPath, const std::string& basePath, std::unordered_map<std::string, FileEntry>& outFiles)
+    void BuildFilelist(
+        const std::string& aliasPath,
+        const std::string& basePath,
+        const std::string& currentPath,
+        std::unordered_map<std::string, FileEntry>& outFiles)
     {
-        for (const auto& entry : fs::directory_iterator(basePath)) {
+        for (const auto& entry : fs::directory_iterator(currentPath)) {
             if (fs::is_directory(entry.status())) {
-                BuildFilelist(aliasPath, entry.path().string(), outFiles);
+                BuildFilelist(aliasPath, basePath, entry.path().string(), outFiles);
                 continue;
-            } 
-            
-            FileInfo fileInfo(aliasPath, basePath, entry.path().filename().string());                
+            }
+
+            const std::string relativePath =
+                entry.path().lexically_relative(basePath).generic_string();
+
+            FileInfo fileInfo(aliasPath, basePath, relativePath);
             outFiles.emplace(fileInfo.VirtualPath(), fileInfo);
         }
     }
